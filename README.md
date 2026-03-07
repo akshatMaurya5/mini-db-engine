@@ -1,229 +1,137 @@
-# Mini Relational Database Management System (DBMS)
+# Mini Relational Database Management System (DBMS) v2.0
 
-A simplified relational database management system implemented in Python that mimics core DBMS functionality like MySQL.
+A simplified yet powerful Relational Database Management System (DBMS) built in Python, mimicking core database functionalities typical of engines like MySQL or PostgreSQL.
 
-## 🎯 Features
+## ✨ Features
 
-- **Table Management**: CREATE and DROP tables with custom schemas
-- **Data Manipulation**: INSERT, UPDATE, DELETE with validation
-- **Query Processing**: SELECT with WHERE clause (=, !=, <, >, <=, >=)
-- **Persistent Storage**: File-based storage that survives restarts
-- **Interactive CLI**: SQL-like command interface with tabular output
+### Core Database Operations
+- **Table Management**: `CREATE TABLE`, `DROP TABLE`
+- **Data Manipulation**: `INSERT`, `UPDATE`, `DELETE`
+- **Query Processing**: `SELECT` with column projection and filtering
 
-## 🚀 Quick Start
+### 🆕 Advanced Query Processing
+- **Complex WHERE Clauses**: `AND`, `OR`, `NOT`, `LIKE`, `IN`, `BETWEEN`, `IS NULL`, `IS NOT NULL`, nested conditions with parentheses
+- **GROUP BY**: With aggregate functions `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`
+- **ORDER BY**: Multi-column sorting with `ASC`/`DESC`
+- **JOINs**: `INNER JOIN`, `LEFT JOIN`, `CROSS JOIN`
 
-### Run the Demo (Recommended)
-See the DBMS in action with a library management example:
+### 🆕 Storage & Performance
+- **Buffer Pool Manager**: LRU-based page caching to minimize disk I/O
+- **Disk Storage Manager**: Page-based binary storage with fixed-size 4KB pages
+- **B+ Tree Index**: For fast range and equality lookups with O(log n) search
+- **Hash Index**: For O(1) average-case equality lookups
+- **Index Management**: `CREATE INDEX` / `DROP INDEX` with BTREE or HASH type
+
+### 🆕 Concurrency Control
+- **Lock Manager**: Shared (S) and Exclusive (X) locks
+- **Table-Level Locking**: Automatic lock acquisition per transaction
+- **Deadlock Detection**: Wait-for graph cycle detection
+- **Transaction Management**: Automatic begin/commit/rollback
+
+### Persistent Storage
+- All schemas and data are persistently stored on disk across sessions
+- Dual storage: JSON-based (backward compatible) + page-based binary files
+
+### Interactive CLI
+- `mini-db>` interactive prompt with multi-line query support
+- `SHOW TABLES`, `SHOW STATS`, `SHOW LOCKS` system commands
+- `HELP` command with comprehensive syntax reference
+
+## Architecture
+
+```
+src/
+├── buffer/
+│   └── buffer_pool.py       # LRU buffer pool manager
+├── concurrency/
+│   └── lock_manager.py      # Lock manager with S/X locks & deadlock detection
+├── disk/
+│   └── disk_manager.py      # Page-based disk storage manager
+├── executor/
+│   └── query_executor.py    # Enhanced query executor (JOIN, GROUP BY, ORDER BY)
+├── index/
+│   ├── bplus_tree.py        # B+ Tree index implementation
+│   └── hash_index.py        # Extensible hash index implementation
+├── parser/
+│   └── sql_parser.py        # SQL parser (complex WHERE, aggregates, JOINs)
+├── storage/
+│   ├── schema_manager.py    # Schema management & validation
+│   └── storage_engine.py    # Storage engine integrating all components
+└── utils/
+    └── table_formatter.py   # ASCII table formatter
+```
+
+### How It Works
+1. **User Input / CLI**: User enters SQL commands through the interactive CLI
+2. **SQL Parser**: Tokenizes and parses SQL into an AST (supporting complex expressions)
+3. **Lock Manager**: Acquires appropriate locks (S/X) before execution
+4. **Query Executor**: Plans and executes queries, handling JOINs, GROUP BY, ORDER BY
+5. **Buffer Pool**: Caches pages in memory using LRU eviction policy
+6. **Storage Engine**: Coordinates between indexes, disk storage, and page cache
+7. **Index Manager**: Uses B+ trees and hash indexes for accelerated lookups
+8. **Table Formatter**: Renders results as formatted ASCII tables
+
+## How to Run
+
+### Prerequisites
+- Python 3.8+ (Standard Library only, no external dependencies)
+
+### 1. Run the Demo (Recommended Quick Start)
 ```bash
 python demo.py
 ```
+This showcases all features: complex WHERE, GROUP BY, ORDER BY, JOINs, indexes, and system stats.
 
-This creates sample tables (books, members), inserts data, and demonstrates all SQL operations.
-**Note:** This script will reset the database (delete existing data) each time it runs.
-
-### Run the Interactive CLI
+### 2. Run the Interactive CLI
 ```bash
 python main.py
 ```
 
-You'll see:
-```
-Mini DBMS v1.0
-Type 'EXIT' or 'QUIT' to exit
-Type 'HELP' for available commands
-Type 'SHOW TABLES' to list all tables
-
-mini-db>
-```
-
-## 📊 Supported SQL Commands
+### Example Queries
 
 ```sql
--- Create table
-CREATE TABLE users (id INT, name VARCHAR, age INT, active BOOL);
-
--- Insert data
-INSERT INTO users VALUES (1, 'Alice', 25, TRUE);
-
--- Query data
-SELECT * FROM users;
-SELECT name, age FROM users WHERE age > 20;
-
--- Update records
-UPDATE users SET age = 26 WHERE id = 1;
-
--- Delete records
-DELETE FROM users WHERE active = FALSE;
-
--- Drop table
+-- Table management
+CREATE TABLE users (id INT, name VARCHAR, age INT, score FLOAT);
 DROP TABLE users;
 
--- Show all tables
+-- Data manipulation
+INSERT INTO users VALUES (1, 'Alice', 25, 95.5);
+UPDATE users SET score = 98.0 WHERE id = 1;
+DELETE FROM users WHERE age < 18;
+
+-- Complex WHERE
+SELECT * FROM users WHERE age > 20 AND score >= 90;
+SELECT * FROM users WHERE name LIKE 'A%';
+SELECT * FROM users WHERE age IN (25, 30, 35);
+SELECT * FROM users WHERE score BETWEEN 80 AND 100;
+SELECT * FROM users WHERE (age > 25 OR score > 90) AND name != 'Bob';
+
+-- GROUP BY with aggregates
+SELECT department, COUNT(*), AVG(salary), MAX(salary) FROM employees GROUP BY department;
+
+-- ORDER BY
+SELECT * FROM users ORDER BY score DESC, name ASC;
+
+-- JOINs
+SELECT u.name, o.product FROM users INNER JOIN orders ON users.id = orders.user_id;
+SELECT d.name, e.name FROM departments LEFT JOIN employees ON departments.id = employees.dept_id;
+
+-- Index management
+CREATE INDEX idx_age ON users (age) USING BTREE;
+CREATE INDEX idx_name ON users (name) USING HASH;
+DROP INDEX idx_age ON users;
+
+-- System commands
 SHOW TABLES;
+SHOW STATS;
+SHOW LOCKS;
+HELP;
+EXIT;
 ```
 
-### Supported Data Types
-- `INT` - Integer numbers
-- `FLOAT` - Floating-point numbers
-- `VARCHAR` - Variable-length strings
-- `BOOL` - Boolean values (TRUE/FALSE)
-
-### WHERE Clause Operators
-- `=` - Equal to
-- `!=` - Not equal to
-- `<` - Less than
-- `>` - Greater than
-- `<=` - Less than or equal
-- `>=` - Greater than or equal
-
-## ✨ Example Session
-
-```
-mini-db> CREATE TABLE students (id INT, name VARCHAR, gpa FLOAT);
-Table 'students' created successfully.
-
-mini-db> INSERT INTO students VALUES (1, 'Alice', 3.8);
-1 row inserted.
-
-mini-db> INSERT INTO students VALUES (2, 'Bob', 3.5);
-1 row inserted.
-
-mini-db> SELECT * FROM students WHERE gpa > 3.6;
-+----+-------+-----+
-| id | name  | gpa |
-+----+-------+-----+
-| 1  | Alice | 3.8 |
-+----+-------+-----+
-1 row(s) returned.
-
-mini-db> UPDATE students SET gpa = 4.0 WHERE id = 1;
-1 row(s) updated.
-
-mini-db> DELETE FROM students WHERE id = 2;
-1 row(s) deleted.
-
-mini-db> SHOW TABLES;
-
-Tables (1):
-----------------------------------------
-  students (id INT, name VARCHAR, gpa FLOAT) - 1 row(s)
-
-mini-db> EXIT
-Goodbye!
-```
-
-## 📁 Project Structure
-
-```
-mini-db/
-├── src/
-│   ├── parser/
-│   │   └── sql_parser.py       # SQL query parser
-│   ├── storage/
-│   │   ├── storage_engine.py   # File-based storage
-│   │   └── schema_manager.py   # Schema validation
-│   ├── executor/
-│   │   └── query_executor.py   # Query execution
-│   └── utils/
-│       └── table_formatter.py  # Result formatting
-├── data/                        # Database files (auto-created)
-│   ├── schemas/                 # Table schemas (.json)
-│   └── tables/                  # Table data (.json)
-├── main.py                      # Interactive CLI
-├── demo.py                      # Demo script
-└── README.md
-```
-
-## 🛠️ Technical Details
-
-### Architecture
-```
-User Input (SQL)
-    ↓
-SQL Parser (tokenize & parse)
-    ↓
-Query Executor (validate & plan)
-    ↓
-Schema Manager ←→ Storage Engine
-    ↓
-File System (JSON files)
-```
-
-### Components
-1. **SQL Parser** - Converts SQL strings into structured command objects using regex
-2. **Schema Manager** - Manages table metadata, validates data types, enforces constraints
-3. **Storage Engine** - Handles persistent file-based storage with JSON format
-4. **Query Executor** - Coordinates query execution across components
-5. **Table Formatter** - Formats results as ASCII tables
-
-### Implementation
-- **Language**: Python 3.8+ (no external dependencies)
-- **Storage**: JSON-based file storage for easy debugging
-- **Query Processing**: Sequential scan (no indexing)
-- **Type System**: Runtime type checking and casting
-
-## 🎓 Learning Outcomes
-
-This project demonstrates fundamental DBMS concepts:
-- SQL parsing and query processing
-- Schema management and type validation
-- Persistent file-based storage
-- Query execution with filtering and projection
-- Data type enforcement
-
-## 💡 Usage Tips
-
-1. **Strings**: Use single or double quotes for string values
-   ```sql
-   INSERT INTO users VALUES (1, 'Alice', 'alice@email.com');
-   ```
-
-2. **Multi-line queries**: Queries can span multiple lines. End with semicolon:
-   ```sql
-   mini-db> CREATE TABLE products (
-        ->   id INT,
-        ->   name VARCHAR,
-        ->   price FLOAT
-        -> );
-   ```
-
-3. **Case insensitive**: SQL keywords are case-insensitive
-   ```sql
-   select * from users;  -- Works fine
-   SELECT * FROM users;  -- Also works
-   ```
-
-4. **Data persistence**: All data is saved to disk in the `data/` directory and persists across sessions
-
-## 🔧 Future Enhancements
-
-- Indexing (B+ trees, hash tables)
-- JOIN operations
-- Transactions (BEGIN, COMMIT, ROLLBACK)
-- Aggregate functions (COUNT, SUM, AVG)
-- Multi-condition WHERE clauses (AND/OR)
-- ORDER BY and GROUP BY
-- Primary keys and foreign keys
-
-## 🐛 Troubleshooting
-
-**Q: I get "Table does not exist" error**
-- Use `SHOW TABLES` to see available tables
-- Make sure you created the table first with `CREATE TABLE`
-
-**Q: I get "Invalid value for column" error**
-- Check that your data types match the schema
-- Strings must be quoted: `'text'` or `"text"`
-- Booleans must be TRUE or FALSE
-
-**Q: Where is my data stored?**
-- Schemas: `data/schemas/[table_name].json`
-- Data: `data/tables/[table_name].json`
-
-**Q: How do I reset the database?**
-- Delete the `data/` directory
-- Or use `DROP TABLE` for specific tables
-
-## 📝 License
-
-This is an educational project. Feel free to use and modify for learning purposes.
+## Tech Stack
+- **Language**: Python 3.8+ (Standard Library only)
+- **Storage**: Dual-layer (JSON + page-based binary files)
+- **Indexing**: In-memory B+ Tree and Hash indexes with disk persistence
+- **Concurrency**: Threading-based lock manager
+- **Interface**: Interactive CLI
